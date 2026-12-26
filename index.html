@@ -55,6 +55,16 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;text-align:left}
 .ht{flex:1;min-width:0;font-size:.85rem;line-height:1.35}
 .ht h1{font-size:1.25rem}
 #out{margin-left:auto}
+.rh{display:flex;justify-content:center;align-items:center;gap:10px;border-bottom:2px solid var(--line);padding-bottom:6px}
+.rh img{width:60px;height:60px;border-radius:50%}.rh h2{margin:0}
+#receipt h3{text-align:center;margin:8px 0;text-decoration:underline}
+#receipt p{margin:4px 0}
+.rl{display:flex;flex-wrap:wrap;gap:4px 24px}
+#receipt table{margin-top:8px}
+#receipt .sign{text-align:right;margin-top:36px}
+.rf{text-align:center;border-top:2px solid var(--line);padding-top:6px;margin-top:12px;font-size:.85rem}
+@page{size:A5;margin:9mm}
+@media print{:root{padding:0!important}body{font-size:12px}main{padding:0;max-width:none}#receipt{display:flex;flex-direction:column;min-height:186mm;padding:0;margin:0}#receipt[hidden]{display:none}#receipt td,#receipt th{padding:3px}.rf{margin-top:auto}}
 </style>
 </head>
 <body class="locked">
@@ -176,7 +186,13 @@ function drawList(){
 }
 function receipt(b){
  const r=$('receipt');
- r.innerHTML=`<img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:90px;border-radius:50%"><h2>Golden Diagnostic Center</h2><p>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</p><p>Money receipt, Bill no. ${b.no}, Date ${b.date}<br>Patient: ${esc(b.name)}, Age: ${esc(b.age)}, Sex: ${b.sex}<br>Mobile: ${esc(b.phone)}<br>Referred by: ${esc(b.doc)}</p><table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}<tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc)}</td></tr><tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr><tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr><tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table><p><br>Authorized signature: ____________</p><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
+ r.innerHTML=`<div class="rh"><img src="logo-192.png" alt="logo"><h2>Golden Diagnostic Center</h2></div>
+<h3>Money Receipt</h3>
+<p class="rl"><span><b>Bill no:</b> ${b.no}</span><span><b>Date:</b> ${b.date}</span></p>
+<p class="rl"><span><b>Patient name:</b> ${esc(b.name)}</span><span><b>Age:</b> ${esc(b.age)}</span><span><b>Gender:</b> ${b.sex}</span></p>
+<p><b>Mobile no:</b> ${esc(b.phone)}</p>
+<p><b>Referred by:</b> ${esc(b.doc)}</p>
+<table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}<tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc)}</td></tr><tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr><tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr><tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table><p class="sign">Authorized signature: ____________</p><div class="rf">Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
  r.hidden=false;r.scrollIntoView();
  $('close').onclick=()=>r.hidden=true;
 }
