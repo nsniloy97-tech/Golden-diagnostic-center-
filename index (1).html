@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Golden Diagnostic Center</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#faf8f2"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="claude:search" content="An English one-page diagnostic center billing app. Staff register patients, search and pick tests, make receipts, collect dues and track report status. Green and gold layout.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#faf8f2;--card:#fffdf8;--ink:#14281f;--mute:#566b61;--line:#cfdad4;--green:#0f5c45;--on:#fff;--gold:#d9a520;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Hind Siliguri','Noto Sans Bengali',sans-serif}
+main{max-width:960px;margin:auto;padding:16px}
+header{border-bottom:4px solid var(--gold);padding-bottom:8px}
+h1{margin:0;color:var(--green);font-size:1.7rem}
+h2{font-size:1.15rem;margin:0 0 8px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+button{cursor:pointer}
+button.on,button.main{background:var(--green);color:var(--on);border-color:var(--green)}
+:focus-visible{outline:3px solid var(--gold)}
+section,#receipt{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label{display:grid;gap:2px;color:var(--mute);font-size:.9rem}
+.tests label{display:flex;gap:8px;align-items:center;color:var(--ink);font-size:1rem}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line)}
+.n{text-align:right}
+.due{color:var(--bad);font-weight:700}
+.sum{font-size:1.1rem;margin:10px 0}
+#msg{color:var(--bad);min-height:1.5em}
+[hidden]{display:none!important}
+@media print{:root{--card:#fff!important;--ink:#000!important;--mute:#333!important;--green:#000!important;--line:#999!important;--bg:#fff!important;--bad:#000!important}header,nav,section,.noprint{display:none!important}#receipt{border:0}}
+header{background:#fffdf8;color:var(--ink);text-align:center;border-radius:10px;padding:14px}
+header h1{color:var(--green)}
+#bill{background:none;border:0;padding:0}
+.cols{display:grid;gap:12px;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+@media (max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--green);border-radius:10px;padding:16px;margin-bottom:12px}
+.card input,.card select{width:100%}
+#pick label{margin-top:4px;padding:8px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#pick input{width:auto}
+#sel{margin-top:10px}
+.bill label{margin-bottom:10px}
+.bill button{width:100%;padding:11px;font-weight:700}
+.line{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.line.big{font-size:1.3rem;font-weight:700;color:var(--green)}
+#total{margin:6px 0 12px}
+.locked nav,.locked section,.locked #receipt,.locked #out,body:not(.locked) #auth,body:not(.admin) .adm,body:not(.admin) #stats{display:none!important}
+#auth{max-width:380px;margin:20px auto}#auth input,#auth button{margin-bottom:8px}
+</style>
+</head>
+<body class="locked">
+<main>
+<header><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div><button id="out">Log out</button></header>
+<div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
+<nav>
+<button data-t="bill" class="on">New bill</button>
+<button data-t="list">Patient list</button>
+<button data-t="tests" class="adm">Tests & rates</button>
+<button data-t="admin" class="adm">Admin</button>
+</nav>
+<div id="receipt" hidden></div>
+
+<section id="bill">
+<div class="cols">
+<div>
+<div class="card"><h2>Patient details</h2>
+<div class="g">
+<label>Name<input id="name" placeholder="Patient’s full name"></label>
+<label>Age<input id="age" placeholder="e.g. 35"></label>
+<label>Sex<select id="sex"><option>Male</option><option>Female</option><option>Other</option></select></label>
+<label>Mobile<input id="phone" inputmode="tel" placeholder="01XXXXXXXXX"></label>
+<label>Referred by<input id="doc" placeholder="Doctor’s name"></label>
+</div></div>
+<div class="card"><h2>Test</h2>
+<input id="ts" placeholder="Type a test name to search" aria-label="Search test" autocomplete="off">
+<div class="tests" id="pick"></div>
+<div id="none" hidden>No test found by this name.</div>
+<div class="wrap" id="sel"></div>
+</div>
+</div>
+<div class="card bill"><h2>Bill</h2>
+<label>Discount (%), max 40%<input id="disc" type="number" min="0" max="40" value="0"></label>
+<label>Paid (৳)<input id="paid" type="number" min="0" value="0"></label>
+<div id="total"></div>
+<button class="main" id="save">Save bill & receipt</button>
+<div id="msg" role="status"></div>
+</div>
+</div>
+</section>
+
+<section id="list" hidden>
+<p class="sum" id="stats"></p>
+<input id="q" placeholder="Search by name, mobile or bill no." style="width:100%">
+<div class="wrap"><table><thead><tr><th>Bill</th><th>Patient</th><th class="n">Due</th><th>Report</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+
+<section id="tests" hidden>
+<h2>Tests & rates</h2>
+<p>Preloaded rates are taken from Chevron’s list on Health BD. Change them to your center’s own rates.</p>
+<div class="g"><input id="tn" placeholder="New test name"><input id="tp" type="number" min="0" placeholder="Rate (৳)"><input id="tu" type="number" min="0" placeholder="Tube/Tissue (৳), blank = auto" aria-label="Tube or tissue charge (৳)"><button class="main" id="add">Add test</button></div>
+<details style="margin:12px 0"><summary>Add many tests at once</summary>
+<p>Paste one test per line, with the price at the end. Rows copied from a price table also work.</p>
+<textarea id="bulk" rows="6" style="width:100%;font:inherit" placeholder="S. Zinc, 6000"></textarea>
+<button class="main" id="imp">Add pasted tests</button> <span id="impmsg" role="status"></span></details>
+<div class="wrap"><table><thead><tr><th>Test</th><th>Rate (৳)</th><th>Tube/Tissue (৳)</th><th></th></tr></thead><tbody id="tl"></tbody></table></div>
+</section>
+<section id="admin" hidden><h2>Daily report</h2><input id="rd" type="date"><p class="sum" id="rep"></p><h2>Staff</h2><div class="wrap"><table><tbody id="staff"></tbody></table></div></section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const localStorage={getItem:()=>null,setItem(){}};
+let isAdmin=false,db;
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const fail=e=>alert('Not saved: '+e.message);
+const store=()=>{if(isAdmin&&db)db.doc('meta/tests').set({j:JSON.stringify(tests)}).catch(fail);return true};
+let bills=load('gdc-bills',[]);
+let tests=load('gdc-tests',[['CBC',400],['Blood Sugar (RBS)',150],['Lipid Profile',1000],['S. Creatinine',350],['SGPT (ALT)',350],['Urine R/E',200],['ECG',300],['X-Ray Chest',500],['USG Whole Abdomen',1200]]);
+const tubeFor=n=>/^usg/i.test(n)?30:/^(bmd|histo|biopsy|bronch|ncv|emg|holter|uroflow|lung|x-|usg|ct |mri|ecg|echo|eeg|ett|endo|colono|urine|microalb|stool|sputum|semen|pap|fnac|doppler)/i.test(n)?0:25;
+const isUsg=i=>/^usg/i.test(i[0]);
+const charge=(a,u)=>sum(a.filter(i=>isUsg(i)===u).map(tube));
+const addTest=(n,p)=>{if(tests.some(t=>t[0].toLowerCase()===n.toLowerCase()))return 0;tests.push([n,p,tubeFor(n)]);return 1};
+try{if(!localStorage.getItem('gdc-chev')){
+ const old='CBC:400;Blood Sugar (RBS):150;Lipid Profile:1000;S. Creatinine:350;SGPT (ALT):350;Urine R/E:200;ECG:300;X-Ray Chest:500;USG Whole Abdomen:1200'.split(';');
+ tests=tests.filter(t=>!old.includes(t[0]+':'+t[1]));
+}}catch(e){}
+(()=>{let done=false;try{done=!!localStorage.getItem('gdc-chev')}catch(e){}
+ if(done)return;
+ 'CBC (Govt. Rate):400;TC DC ESR Hb%:500;Hb%:400;ESR:400;Platelet Count:400;Blood Film:1000;Blood Grouping & Rh Typing:420;Bleeding Time (BT):300;Clotting Time (CT):300;Prothrombin Time:800;APTT:1000;Blood Glucose (Fasting):230;Blood Glucose (2hrs ABF):230;GTT (3 Samples):570;HbA1c:1300;S. Creatinine:480;S. Creatinine with GFR:500;S. Urea:400;BUN:300;S. Uric Acid:450;S. Electrolytes:1000;S. Calcium:500;S. Magnesium:1200;S. Phosphorus:480;S. Bilirubin (Total):450;SGPT (ALT):350;SGOT (AST):350;Alkaline Phosphatase:400;S. Albumin:400;S. Total Protein:400;S. GGT:1200;Lipid Profile:1200;S. Cholesterol:400;S. Triglyceride:500;S. HDL Cholesterol:500;S. LDL Cholesterol:500;S. Amylase:800;S. Lipase:1400;Troponin I:1200;CPK-MB:1300;S. Iron:1300;TIBC:1300;Ferritin:1400;Vitamin D:4000;Vitamin B12:2400;TSH:700;T3:700;T4:700;FT3:1200;FT4:1200;FSH:1200;LH:1200;Prolactin:1200;Testosterone:1300;Beta HCG:1500;PSA:1200;CA-125:1200;CEA:1400;CRP:600;ASO Titre:700;RA Test:800;ANA:1200;Widal Test:400;VDRL:300;HBsAg (ELISA):1200;Anti-HCV:1200;HIV (Screening):1200;Dengue NS1 (Govt. Rate):300;Dengue IgG/IgM (Govt. Rate):300;ICT Malaria:900;H. Pylori:1400;Urine R/E:400;Urine C/S:800;Urine Pregnancy Test:400;Microalbumin (Urine):1400;Stool R/E:300;Stool OBT:500;Sputum AFB:700;Semen Analysis:1000;Pap Smear:1300;FNAC:2500;ECG:400;Echocardiography (2D):1800;Echocardiography Color Doppler:3000;EEG:2200;ETT:3000;Endoscopy:2000;Colonoscopy (Full):5500;X-Ray Chest P/A:600;X-Ray KUB:800;X-Ray PNS:800;X-Ray L/S Spine B/V:900;X-Ray C/Spine B/V:900;X-Ray Knee B/V (Both):900;USG Whole Abdomen:2000;USG Upper Abdomen:1700;USG Lower Abdomen:1600;USG KUB:1700;USG Pregnancy Profile:1800;USG Thyroid:1700;USG Breasts (Both):2000;USG TVS:2100;CT Brain:5000;CT Chest:7000;MRI Brain:9300;MRI Lumbar Spine:10000'.split(';').forEach(x=>{const k=x.lastIndexOf(':');addTest(x.slice(0,k),+x.slice(k+1))});
+ if(store())try{localStorage.setItem('gdc-chev','1')}catch(e){}
+})();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tk=n=>'৳'+n.toLocaleString('en-IN');
+const day=()=>new Date().toLocaleDateString('en-GB');
+const sum=a=>a.reduce((s,x)=>s+x,0);
+const net=b=>sum(b.items.map(i=>i[1]+(i[2]||0)))-b.disc;
+const tube=i=>i[2]??tubeFor(i[0]);
+const due=b=>net(b)-sum(b.pays.map(p=>p.a));
+const chosen=()=>[...document.querySelectorAll('#pick input:checked')].map(c=>tests[c.value]);
+const STATUS=['Pending','Ready','Delivered'];
+
+function calc(){
+ if(+$('disc').value>40){$('disc').value=40;$('msg').textContent='Discount cannot be more than 40%.'}
+ const t=sum(chosen().map(i=>i[1])),pc=+$('disc').value||0,d=Math.floor(t*pc/100),p=+$('paid').value||0,tb=sum(chosen().map(tube));
+ const list=[...document.querySelectorAll('#pick input:checked')];
+ const row=(l,v,c='')=>`<div class="line ${c}"><span>${l}</span><span>${v}</span></div>`;
+ $('total').innerHTML=row('Test total',tk(t))+row(`Discount (${pc}%)`,'− '+tk(d))+row('Tube charge',tk(charge(list.map(c=>tests[c.value]),false)))+row('Bed tissue charge (USG)',tk(charge(list.map(c=>tests[c.value]),true)))+row('Payable',tk(t-d+tb),'big')+row('Due',tk(t-d+tb-p),'due');
+ $('sel').innerHTML=list.length?`<table><thead><tr><th>#</th><th>Test</th><th class="n">Rate</th><th class="n">Tube/Tissue</th><th></th></tr></thead><tbody>${list.map((c,n)=>{const x=tests[c.value];return `<tr><td>${n+1}</td><td>${esc(x[0])}</td><td class="n">${tk(x[1])}</td><td class="n">${tk(tube(x))}</td><td class="n"><button data-rm="${c.value}" aria-label="Remove">✕</button></td></tr>`}).join('')}</tbody></table>`:'<p>No test selected yet.</p>';
+}
+function drawTests(){
+ $('pick').innerHTML=tests.map((t,i)=>`<label><input type="checkbox" value="${i}">${esc(t[0])} (${tk(t[1])}${tube(t)?` + ${isUsg(t)?'Bed tissue':'Tube'} ${tk(tube(t))}`:''})</label>`).join('');
+ $('tl').innerHTML=tests.map((t,i)=>`<tr><td>${esc(t[0])}</td><td><input type="number" min="0" data-price="${i}" value="${t[1]}" style="width:100px"></td><td><input type="number" min="0" data-tube="${i}" value="${tube(t)}" style="width:80px"></td><td><button data-del="${i}">Remove</button></td></tr>`).join('');
+ calc();filter();
+}
+function filter(){
+ const q=$('ts').value.trim().toLowerCase();let found=false;
+ document.querySelectorAll('#pick input').forEach(c=>{const m=!!q&&tests[c.value][0].toLowerCase().includes(q);if(m)found=true;c.parentElement.hidden=!m||c.checked});
+ $('none').hidden=!q||found;
+}
+function drawList(){
+ const td=bills.filter(b=>b.date===day());
+ $('stats').innerHTML=`Bills today: <b>${td.length}</b>, Collected today: <b>${tk(sum(bills.flatMap(b=>b.pays).filter(p=>p.d===day()).map(p=>p.a)))}</b>, Total due: <b class="due">${tk(sum(bills.map(due)))}</b>`;
+ const q=$('q').value.toLowerCase();
+ $('rows').innerHTML=bills.filter(b=>(b.no+' '+b.name+' '+b.phone).toLowerCase().includes(q)).reverse().map(b=>`<tr><td>${b.no}<br><small>${b.date}</small></td><td>${esc(b.name)}<br><small>${esc(b.phone)}</small></td><td class="n ${due(b)?'due':''}">${tk(due(b))}</td><td><select data-st="${b.no}">${STATUS.map((s,i)=>`<option value="${i}" ${b.st==i?'selected':''}>${s}</option>`).join('')}</select></td><td><button data-view="${b.no}">Receipt</button>${isAdmin?` <button data-x="${b.no}">Delete</button>`:''} ${due(b)>0?`<button data-pay="${b.no}">Collect due</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5">No bill found.</td></tr>';
+}
+function receipt(b){
+ const r=$('receipt');
+ r.innerHTML=`<h2>Golden Diagnostic Center</h2><p>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</p><p>Money receipt, Bill no. ${b.no}, Date ${b.date}<br>Patient: ${esc(b.name)}, Age: ${esc(b.age)}, Sex: ${b.sex}<br>Mobile: ${esc(b.phone)}<br>Referred by: ${esc(b.doc)}</p><table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}<tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc)}</td></tr><tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr><tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr><tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table><p><br>Authorized signature: ____________</p><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
+ r.hidden=false;r.scrollIntoView();
+ $('close').onclick=()=>r.hidden=true;
+}
+$('save').onclick=async()=>{
+ const items=chosen(),t=sum(items.map(i=>i[1])),pc=+$('disc').value||0,d=Math.floor(t*pc/100),p=+$('paid').value||0;
+ const err=!$('name').value.trim()?'Enter the patient’s name.':!items.length?'Select at least one test.':pc<0||pc>40||p<0||p>t-d+sum(items.map(tube))?'Check the discount or paid amount.':'';
+ $('msg').textContent=err;if(err)return;
+ const b={date:day(),items:items.map(i=>[i[0],i[1],tube(i)]),disc:d,pc,pays:[{d:day(),a:p}],st:0,by:firebase.auth().currentUser.uid};
+ ['name','age','sex','phone','doc'].forEach(k=>b[k]=$(k).value.trim());
+ $('save').disabled=true;
+ try{await db.runTransaction(async t=>{const c=db.doc('meta/counter'),x=await t.get(c);b.no=x.exists?x.data().n+1:1001;t.set(c,{n:b.no});t.set(db.doc('bills/'+b.no),{...b,items:JSON.stringify(b.items)})})}
+ catch(e){return fail(e)}finally{$('save').disabled=false}
+ ['name','age','phone','doc','ts'].forEach(k=>$(k).value='');$('disc').value=$('paid').value=0;
+ drawTests();receipt(b);
+};
+$('add').onclick=()=>{const n=$('tn').value.trim(),p=+$('tp').value;if(!n||p<=0)return;tests.push([n,p,$('tu').value===''?tubeFor(n):Math.max(0,+$('tu').value||0)]);$('tn').value=$('tp').value='';store();drawTests()};
+$('imp').onclick=()=>{
+ let n=0,skip=0;
+ $('bulk').value.split('\n').filter(l=>l.trim()).forEach(l=>{
+  let a=l.split(/\t|\|/).map(x=>x.trim()).filter(x=>x&&x!=='—');
+  if(a.length>2&&/^\d+$/.test(a[0]))a.shift();
+  const m=a.length>1?[0,a[0],a[a.length-1]]:(a[0]||'').match(/^(.*?)[,\s]+(৳?\s*[\d,]+)$/);
+  const p=m?+m[2].replace(/[৳,\s]/g,''):0;
+  if(m&&m[1]&&p>0&&addTest(m[1],p))n++;else skip++;
+ });
+ store();drawTests();$('impmsg').textContent=`${n} added, ${skip} skipped.`;
+};
+document.addEventListener('click',e=>{
+ const d=e.target.dataset;
+ if(d.t){['bill','list','tests','admin'].forEach(s=>$(s).hidden=s!==d.t);document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===e.target));$('receipt').hidden=true}
+ if(d.rm){document.querySelector(`#pick input[value="${d.rm}"]`).checked=false;calc();filter()}
+ if(d.del){tests.splice(+d.del,1);store();drawTests()}
+ if(d.view)receipt(bills.find(b=>b.no==d.view));
+ if(d.pay){
+  if(!d.ok){d.ok=1;e.target.textContent='Full due received?';return}
+  const b=bills.find(b=>b.no==d.pay),r=db.doc('bills/'+b.no);db.runTransaction(async t=>{const x=(await t.get(r)).data(),n={...x,items:JSON.parse(x.items)},a=due(n);if(a>0)t.update(r,{pays:[...x.pays,{d:day(),a}]});n.pays=[...x.pays,{d:day(),a}];return n}).then(receipt).catch(fail);
+ }
+});
+document.addEventListener('change',e=>{
+ const d=e.target.dataset;
+ if(e.target.closest('#pick')){$('ts').value='';filter();calc()}
+ if(d.st){db.doc('bills/'+d.st).update({st:+e.target.value}).catch(fail)}
+ if(d.tube){tests[d.tube][2]=Math.max(0,+e.target.value||0);store();drawTests()}
+ if(d.price){tests[d.price][1]=Math.max(0,+e.target.value||0);store();drawTests()}
+});
+document.addEventListener('input',calc);
+$('q').oninput=drawList;
+$('ts').oninput=filter;
+$('today').textContent='Today: '+day();
+try{if(!localStorage.getItem('gdc-tube25')){tests.forEach(t=>t[2]=tubeFor(t[0]));if(store())localStorage.setItem('gdc-tube25','1')}}catch(e){}
+drawTests();drawList();
+firebase.initializeApp({apiKey:"AIzaSyA4cln3C6Hj9l-5GI2VBIYQ1d101UDtc78",authDomain:"golden-diagnostic-center.firebaseapp.com",projectId:"golden-diagnostic-center",appId:"1:1084612724218:web:b9f124c9c72a65f2f25043"});
+const auth=firebase.auth();db=firebase.firestore();
+let me=null,subs=[],key='';
+const say=t=>$('amsg').textContent=t;
+async function sign(reg){
+ const id=$('uid').value.trim().toLowerCase();
+ if(!/^[a-z0-9._-]{3,20}$/.test(id))return say('ID: 3-20 English letters or numbers, no spaces.');
+ say('Please wait...');
+ try{await auth[reg?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](id+'@gdc-staff.com',$('pw').value);say('')}
+ catch(e){say(e.code==='auth/email-already-in-use'?'This ID is taken.':e.code==='auth/weak-password'?'Password needs 6+ characters.':e.code==='auth/network-request-failed'?'No internet.':'Wrong ID or password, or login is not set up.')}
+}
+$('in').onclick=()=>sign(false);$('reg').onclick=()=>sign(true);$('out').onclick=()=>auth.signOut().then(()=>location.reload());
+const close=()=>{subs.forEach(f=>f());subs=[];bills=[];isAdmin=false;document.body.className='locked'};
+function open(){
+ document.body.className=isAdmin?'admin':'';
+ subs.push(db.doc('meta/tests').onSnapshot(x=>{if(x.exists){tests=JSON.parse(x.data().j);drawTests()}else store()},fail));
+ subs.push(db.collection('bills').orderBy('no').onSnapshot(q=>{bills=q.docs.map(x=>({...x.data(),items:JSON.parse(x.data().items)}));drawList();report()},fail));
+ if(isAdmin)subs.push(db.collection('users').onSnapshot(q=>{$('staff').innerHTML=q.docs.map(x=>{const u=x.data();return `<tr><td>${esc(u.id)}</td><td>${u.role==='admin'?'Admin':u.approved?'Approved':'Waiting'}</td><td>${u.role==='admin'?'':`<button data-u="${x.id}" data-v="${u.approved?'':1}">${u.approved?'Block':'Approve'}</button>`}</td></tr>`}).join('')},fail));
+}
+auth.onAuthStateChanged(u=>{
+ if(me)me();close();key='';
+ if(!u)return;
+ me=db.doc('users/'+u.uid).onSnapshot(x=>{
+  if(!x.exists){if(!x.metadata.fromCache)x.ref.set({id:u.email.split('@')[0],role:'staff',approved:false}).catch(fail);return}
+  const d=x.data(),k=d.approved+d.role;if(k===key)return;key=k;close();
+  if(d.approved===true){isAdmin=d.role==='admin';say('');open()}else say('Waiting for admin approval.');
+ },e=>say(e.message));
+});
+function report(){
+ const d=$('rd').value.split('-').reverse().join('/'),l=bills.filter(b=>b.date===d);
+ $('rep').textContent=`Bills: ${l.length}, Billed: ${tk(sum(l.map(net)))}, Discount: ${tk(sum(l.map(b=>b.disc)))}, Collected: ${tk(sum(bills.flatMap(b=>b.pays).filter(p=>p.d===d).map(p=>p.a)))}`;
+}
+$('rd').value=new Date().toLocaleDateString('en-CA');$('rd').onchange=report;
+document.addEventListener('click',e=>{
+ const d=e.target.dataset;
+ if(d.u)db.doc('users/'+d.u).update({approved:!!d.v}).catch(fail);
+ if(d.x){if(!d.ok){d.ok=1;e.target.textContent='Confirm delete?';return}db.doc('bills/'+d.x).delete().catch(fail)}
+});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
