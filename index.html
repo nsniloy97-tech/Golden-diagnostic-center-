@@ -65,6 +65,9 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;text-align:left}
 .rf{text-align:center;border-top:2px solid var(--line);padding-top:6px;margin-top:12px;font-size:.85rem}
 @page{size:A5;margin:9mm}
 @media print{:root{padding:0!important}body{font-size:12px}main{padding:0;max-width:none}#receipt{display:flex;flex-direction:column;min-height:186mm;padding:0;margin:0}#receipt[hidden]{display:none}#receipt td,#receipt th{padding:3px}.rf{margin-top:auto}}
+body:not(.locked) header>img,body:not(.locked) header>.ht{display:none}
+body:not(.locked) header{background:none;border:0;padding:0}
+body:not(.locked) nav{margin-top:6px}
 </style>
 </head>
 <body class="locked">
