@@ -51,11 +51,15 @@ header h1{color:var(--green)}
 #total{margin:6px 0 12px}
 .locked nav,.locked section,.locked #receipt,.locked #out,body:not(.locked) #auth,body:not(.admin) .adm,body:not(.admin) #stats{display:none!important}
 #auth{max-width:380px;margin:20px auto}#auth input,#auth button{margin-bottom:8px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;text-align:left}
+.ht{flex:1;min-width:0;font-size:.85rem;line-height:1.35}
+.ht h1{font-size:1.25rem}
+#out{margin-left:auto}
 </style>
 </head>
 <body class="locked">
 <main>
-<header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:90px;border-radius:50%"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div><button id="out">Log out</button></header>
+<header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:72px;height:72px;flex:none;border-radius:50%"><div class="ht"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
 <nav>
 <button data-t="bill" class="on">New bill</button>
