@@ -68,6 +68,10 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;text-align:left}
 body:not(.locked) header>img,body:not(.locked) header>.ht{display:none}
 body:not(.locked) header{background:none;border:0;padding:0}
 body:not(.locked) nav{margin-top:6px}
+#receipt table.tot{width:auto;min-width:55%;margin:18px 0 0 auto}
+#receipt .tot td,#receipt .tot th{text-align:right;padding-left:18px}
+.tb{display:flex;align-items:center;gap:12px}
+.stamp{margin:18px auto 0;font-size:2rem;font-weight:700;letter-spacing:3px;border:3px double currentColor;border-radius:8px;padding:2px 18px;transform:rotate(-10deg)}
 </style>
 </head>
 <body class="locked">
@@ -196,7 +200,7 @@ function receipt(b){
 <p class="rl"><span><b>Patient name:</b> ${esc(b.name)}</span><span><b>Age:</b> ${esc(b.age)}</span><span><b>Gender:</b> ${b.sex}</span></p>
 <p><b>Mobile no:</b> ${esc(b.phone)}</p>
 <p><b>Referred by:</b> ${esc(b.doc)}</p>
-<table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}<tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc-(b.sp||0))}</td></tr>${b.sp>0?`<tr><td>Special discount</td><td class="n">${tk(b.sp)}</td></tr>`:''}${b.items.some(i=>!isUsg(i)&&i[2]>0)?`<tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr>`:''}${b.items.some(isUsg)?`<tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr>`:''}<tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table><div class="rf">Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
+<table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}</table><div class="tb"><div class="stamp">${due(b)>0?'DUE':'PAID'}</div><table class="tot"><tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc-(b.sp||0))}</td></tr>${b.sp>0?`<tr><td>Special discount</td><td class="n">${tk(b.sp)}</td></tr>`:''}${b.items.some(i=>!isUsg(i)&&i[2]>0)?`<tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr>`:''}${b.items.some(isUsg)?`<tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr>`:''}<tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table></div><div class="rf">Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
  r.hidden=false;r.scrollIntoView();
  $('close').onclick=()=>r.hidden=true;
 }
