@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Golden Diagnostic Center</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#faf8f2"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#faf8f2"><link rel="apple-touch-icon" href="logo-192.png">
 <meta name="claude:search" content="An English one-page diagnostic center billing app. Staff register patients, search and pick tests, make receipts, collect dues and track report status. Green and gold layout.">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -55,7 +55,7 @@ header h1{color:var(--green)}
 </head>
 <body class="locked">
 <main>
-<header><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div><button id="out">Log out</button></header>
+<header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:90px;border-radius:50%"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
 <nav>
 <button data-t="bill" class="on">New bill</button>
@@ -172,7 +172,7 @@ function drawList(){
 }
 function receipt(b){
  const r=$('receipt');
- r.innerHTML=`<h2>Golden Diagnostic Center</h2><p>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</p><p>Money receipt, Bill no. ${b.no}, Date ${b.date}<br>Patient: ${esc(b.name)}, Age: ${esc(b.age)}, Sex: ${b.sex}<br>Mobile: ${esc(b.phone)}<br>Referred by: ${esc(b.doc)}</p><table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}<tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc)}</td></tr><tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr><tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr><tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table><p><br>Authorized signature: ____________</p><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
+ r.innerHTML=`<img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:90px;border-radius:50%"><h2>Golden Diagnostic Center</h2><p>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</p><p>Money receipt, Bill no. ${b.no}, Date ${b.date}<br>Patient: ${esc(b.name)}, Age: ${esc(b.age)}, Sex: ${b.sex}<br>Mobile: ${esc(b.phone)}<br>Referred by: ${esc(b.doc)}</p><table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}<tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc)}</td></tr><tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(i=>!isUsg(i)).map(i=>i[2]||0)))}</td></tr><tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr><tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table><p><br>Authorized signature: ____________</p><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
  r.hidden=false;r.scrollIntoView();
  $('close').onclick=()=>r.hidden=true;
 }
