@@ -72,21 +72,27 @@ body:not(.locked) nav{margin-top:6px}
 #receipt .tot td,#receipt .tot th{text-align:right;padding-left:18px}
 .tb{display:flex;align-items:center;gap:12px}
 .stamp{margin:18px auto 0;font-size:2rem;font-weight:700;letter-spacing:3px;border:3px double currentColor;border-radius:8px;padding:2px 18px;transform:rotate(-10deg)}
+#menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;max-width:520px;margin:24px auto}
+#menu button{position:relative;margin-top:12px;padding:22px 8px;font-size:1.05rem;font-weight:700;line-height:2;background:var(--card);color:var(--green);border:2px solid #d9a520;border-radius:0 12px 12px 12px}
+#menu button::before{content:"";position:absolute;left:-2px;top:-14px;width:45%;height:13px;background:#d9a520;border-radius:8px 8px 0 0}
+#home{margin:6px 0 10px}
+.locked #home{display:none}
 </style>
 </head>
 <body class="locked">
 <main>
 <header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:72px;height:72px;flex:none;border-radius:50%"><div class="ht"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
-<nav>
-<button data-t="bill" class="on">New bill</button>
-<button data-t="list">Patient list</button>
-<button data-t="tests" class="adm">Tests & rates</button>
-<button data-t="admin" class="adm">Admin</button>
+<nav id="menu">
+<button data-t="bill">📝<br>New bill</button>
+<button data-t="list">👥<br>Patient list</button>
+<button data-t="tests" class="adm">🧪<br>Test list</button>
+<button data-t="admin" class="adm">🔐<br>Admin</button>
 </nav>
+<button id="home" class="noprint" hidden>← Home</button>
 <div id="receipt" hidden></div>
 
-<section id="bill">
+<section id="bill" hidden>
 <div class="cols">
 <div>
 <div class="card"><h2>Patient details</h2>
@@ -291,6 +297,10 @@ document.addEventListener('click',e=>{
  if(d.x){if(!d.ok){d.ok=1;e.target.textContent='Confirm delete?';return}db.doc('bills/'+d.x).delete().catch(fail)}
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const goHome=()=>{['bill','list','tests','admin','receipt'].forEach(x=>$(x).hidden=true);$('menu').hidden=false;$('home').hidden=true};
+document.addEventListener('click',e=>{if(e.target.dataset.t){$('menu').hidden=true;$('home').hidden=false;history.pushState(1,'')}});
+$('home').onclick=()=>history.back();
+window.addEventListener('popstate',goHome);
 </script>
 </body>
 </html>
