@@ -161,6 +161,8 @@ const isUsg=i=>/^usg/i.test(i[0]);
 const isCont=i=>!isUsg(i)&&/urin|sputum|\bcsf\b|swab|stool|fluid|\bbal\b|tracheal/i.test(i[0]);
 const isTube=i=>!isUsg(i)&&!isCont(i);
 const contSum=a=>sum(a.filter(isCont).map(i=>i[2]??25));
+// tube charge is billed once per bill, on the first blood test
+const once=a=>{let done=false;return a.map(i=>{let c=tube(i);if(isTube(i)&&c>0){if(done)c=0;done=true}return [i[0],i[1],c]})};
 const applyCont=()=>tests.forEach(t=>{if(isCont(t))t[2]=25});
 const charge=(a,u)=>sum(a.filter(i=>isUsg(i)===u&&(u||!isCont(i))).map(tube));
 const addTest=(n,p)=>{if(tests.some(t=>t[0].toLowerCase()===n.toLowerCase()))return 0;tests.push([n,p,tubeFor(n)]);return 1};
@@ -185,11 +187,11 @@ const STATUS=['Pending','Ready','Delivered'];
 
 function calc(){
  if(+$('disc').value>40){$('disc').value=40;$('msg').textContent='Discount cannot be more than 40%.'}
- const t=sum(chosen().map(i=>i[1])),pc=+$('disc').value||0,d=Math.floor(t*pc/100),p=+$('paid').value||0,tb=sum(chosen().map(tube)),sp=+$('spd').value||0;
+ const t=sum(chosen().map(i=>i[1])),pc=+$('disc').value||0,d=Math.floor(t*pc/100),p=+$('paid').value||0,tb=sum(once(chosen()).map(tube)),sp=+$('spd').value||0;
  const list=[...document.querySelectorAll('#pick input:checked')];
  const row=(l,v,c='')=>`<div class="line ${c}"><span>${l}</span><span>${v}</span></div>`;
- $('total').innerHTML=row('Test total',tk(t))+row(`Discount (${pc}%)`,'− '+tk(d))+(sp>0?row('Special discount','− '+tk(sp)):'')+(charge(list.map(c=>tests[c.value]),false)>0?row('Tube charge',tk(charge(list.map(c=>tests[c.value]),false))):'')+(contSum(list.map(c=>tests[c.value]))>0?row('Container charge',tk(contSum(list.map(c=>tests[c.value])))):'')+(list.some(c=>isUsg(tests[c.value]))?row('Bed tissue charge (USG)',tk(charge(list.map(c=>tests[c.value]),true))):'')+row('Payable',tk(t-d-sp+tb),'big')+row('Due',tk(t-d-sp+tb-p),'due');
- $('sel').innerHTML=list.length?`<table><thead><tr><th>#</th><th>Test</th><th class="n">Rate</th><th class="n">Charge</th><th></th></tr></thead><tbody>${list.map((c,n)=>{const x=tests[c.value];return `<tr><td>${n+1}</td><td>${esc(x[0])}</td><td class="n">${tk(x[1])}</td><td class="n">${tk(tube(x))}</td><td class="n"><button data-rm="${c.value}" aria-label="Remove">✕</button></td></tr>`}).join('')}</tbody></table>`:'<p>No test selected yet.</p>';
+ $('total').innerHTML=row('Test total',tk(t))+row(`Discount (${pc}%)`,'− '+tk(d))+(sp>0?row('Special discount','− '+tk(sp)):'')+(charge(once(list.map(c=>tests[c.value])),false)>0?row('Tube charge',tk(charge(once(list.map(c=>tests[c.value])),false))):'')+(contSum(list.map(c=>tests[c.value]))>0?row('Container charge',tk(contSum(list.map(c=>tests[c.value])))):'')+(list.some(c=>isUsg(tests[c.value]))?row('Bed tissue charge (USG)',tk(charge(list.map(c=>tests[c.value]),true))):'')+row('Payable',tk(t-d-sp+tb),'big')+row('Due',tk(t-d-sp+tb-p),'due');
+ $('sel').innerHTML=list.length?`<table><thead><tr><th>#</th><th>Test</th><th class="n">Rate</th><th class="n">Charge</th><th></th></tr></thead><tbody>${list.map((c,n)=>{const x=tests[c.value];return `<tr><td>${n+1}</td><td>${esc(x[0])}</td><td class="n">${tk(x[1])}</td><td class="n">${tk(tube(once(list.map(c=>tests[c.value]))[n]))}</td><td class="n"><button data-rm="${c.value}" aria-label="Remove">✕</button></td></tr>`}).join('')}</tbody></table>`:'<p>No test selected yet.</p>';
 }
 const CATS=[['USG',/^usg/i],['Mammography',/mam+ography|memography/i],['BMD, OPG & Dental',/bmd|\bopg\b|dental|occlusal/i],['Contrast & special X-ray',/contrast|\bivu\b|\bba\b|ba-|loopogram|fistulogram|sinogram|cholangio|\brgu|r\.g\.u|m\.c\.u|\bmcu\b|\brcu\b|retro|chistogram/i],['X-ray charges, police & lab to lab',/police|lab to lab|flim|film|anema|reporting/i],['Chest',/chest|cxr|sternum/i],['Head, face & neck',/skull|pns|p\.n\.s|nas|nose|mandible|mastoid|styloid|orbit|tm j|neck/i],['Spine & pelvis',/spine|l\/s|c\/s|d\/[ls]|coccyx|sacro|si joint|pelvis/i],['Abdomen & KUB',/abdom|kub/i],['Shoulder, arm & hand',/hand|wrist|wirst|finger|thumb|elbow|\barm\b|forearm|shoulder|clavicle|scapula/i],['Hip, leg & foot',/\bleg\b|knee|ankle|foot|feet|heel|calcaneum|thigh|femur|hip|lower limb/i],['Biochemistry',/$^/],['Blood, urine & other tests',/./]];
 const cat=n=>typeof BIO!=='undefined'&&BIO.some(x=>x[0]===n)?'Biochemistry':/^usg/i.test(n)?'USG':typeof XR!=='undefined'&&!/x-?ray/i.test(n)&&!XR.some(x=>x[0]===n)?'Blood, urine & other tests':CATS.find(c=>c[1].test(n))[0];
@@ -224,7 +226,7 @@ function receipt(b){
  $('close').onclick=()=>r.hidden=true;
 }
 $('save').onclick=async()=>{
- const items=chosen(),t=sum(items.map(i=>i[1])),pc=+$('disc').value||0,d=Math.floor(t*pc/100),p=+$('paid').value||0,sp=+$('spd').value||0;
+ const items=once(chosen()),t=sum(items.map(i=>i[1])),pc=+$('disc').value||0,d=Math.floor(t*pc/100),p=+$('paid').value||0,sp=+$('spd').value||0;
  const err=!$('name').value.trim()?'Enter the patient’s name.':!items.length?'Select at least one test.':sp<0||sp>t-d?'Special discount is more than the test price.':pc<0||pc>40||p<0||p>t-d-sp+sum(items.map(tube))?'Check the discount or paid amount.':'';
  $('msg').textContent=err;if(err)return;
  const b={date:day(),items:items.map(i=>[i[0],i[1],tube(i)]),disc:d+sp,sp,pc,pays:[{d:day(),a:p}],st:0,by:firebase.auth().currentUser.uid};
