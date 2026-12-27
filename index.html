@@ -72,9 +72,10 @@ body:not(.locked) nav{margin-top:6px}
 #receipt .tot td,#receipt .tot th{text-align:right;padding-left:18px}
 .tb{display:flex;align-items:center;gap:12px}
 .stamp{margin:18px auto 0;font-size:2rem;font-weight:700;letter-spacing:3px;border:3px double currentColor;border-radius:8px;padding:2px 18px;transform:rotate(-10deg)}
-#menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px;max-width:520px;margin:24px auto}
-#menu button{position:relative;margin-top:12px;padding:22px 8px;font-size:1.05rem;font-weight:700;line-height:2;background:var(--card);color:var(--green);border:2px solid #d9a520;border-radius:0 12px 12px 12px}
-#menu button::before{content:"";position:absolute;left:-2px;top:-14px;width:45%;height:13px;background:#d9a520;border-radius:8px 8px 0 0}
+#menu{display:flex;flex-direction:column;gap:10px;width:min(100%,290px);margin:12px auto 12px 0}
+#menu button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px 10px 10px;font-weight:700;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--green);border-radius:12px;box-shadow:0 2px 6px #0000000f}
+#menu button::before{content:attr(data-i);display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#d9a52026;font-size:1.3rem}
+#menu button::after{content:"›";margin-left:auto;font-size:1.5rem;color:var(--mute)}
 #home{margin:6px 0 10px}
 .locked #home{display:none}
 </style>
@@ -84,10 +85,10 @@ body:not(.locked) nav{margin-top:6px}
 <header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:72px;height:72px;flex:none;border-radius:50%"><div class="ht"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
 <nav id="menu">
-<button data-t="bill">📝<br>New bill</button>
-<button data-t="list">👥<br>Patient list</button>
-<button data-t="tests" class="adm">🧪<br>Test list</button>
-<button data-t="admin" class="adm">🔐<br>Admin</button>
+<button data-t="bill" data-i="📝">New bill</button>
+<button data-t="list" data-i="👥">Patient list</button>
+<button data-t="tests" class="adm" data-i="🧪">Test list</button>
+<button data-t="admin" class="adm" data-i="🔐">Admin</button>
 </nav>
 <button id="home" class="noprint" hidden>← Home</button>
 <div id="receipt" hidden></div>
