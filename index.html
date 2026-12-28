@@ -102,9 +102,15 @@ body:not(.locked) nav{margin-top:6px}
 #receipt .tot th{background:#e1f5ee}
 #receipt .stamp{color:#0f6e56}#receipt .stamp.d{color:#b3261e}
 #receipt .rf{border-top:3px solid #0f6e56;background:#e1f5ee;border-radius:0 0 10px 10px;padding:8px;color:#04342c}
+#greet{position:fixed;inset:0;z-index:20;background:#f4faf8;color:#04342c;display:flex;overflow:auto;text-align:center;padding:env(safe-area-inset-top,0px) 20px env(safe-area-inset-bottom,0px)}
+#greet>div{margin:auto;width:100%;max-width:300px;padding:24px 0}
+#greet img{width:120px;height:120px;border-radius:50%;border:3px solid #0f6e56;background:#fff}
+#greet h2{font-size:1.8rem;color:#0f6e56;margin:16px 0 0}#greet h3{margin:20px 0 0}#greet small{display:block;color:#0f6e56}
+#greet button{width:100%;padding:12px;border-radius:24px;background:#0f6e56;color:#fff;font-weight:700;margin-bottom:14px}
 </style>
 </head>
 <body class="locked">
+<div id="greet" class="noprint" hidden><div><img src="logo-192.png" alt="logo"><h2 id="gh"></h2><p id="gn"></p><h3>Golden Diagnostic Center</h3><small>A concern of Mostafa Hakim Group</small><p><i>Your health, our priority</i></p><button id="go">Get started</button><small id="gd"></small></div></div>
 <main>
 <header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:72px;height:72px;flex:none;border-radius:50%"><div class="ht"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
@@ -313,7 +319,8 @@ function applyUsg(){const m=new Map(tests.filter(t=>!/^usg/i.test(t[0])).concat(
 function applyXray(){const m=new Map(tests.filter(t=>!/^x-?ray/i.test(t[0])).concat(XR).map(t=>[t[0].toLowerCase(),t]));tests=[...m.values()]}
 firebase.initializeApp({apiKey:"AIzaSyA4cln3C6Hj9l-5GI2VBIYQ1d101UDtc78",authDomain:"golden-diagnostic-center.firebaseapp.com",projectId:"golden-diagnostic-center",appId:"1:1084612724218:web:b9f124c9c72a65f2f25043"});
 const auth=firebase.auth();db=firebase.firestore();
-let me=null,subs=[],key='';
+let me=null,subs=[],key='',greeted=false;
+$('go').onclick=()=>$('greet').hidden=true;
 const say=t=>$('amsg').textContent=t;
 async function sign(reg){
  const id=$('uid').value.trim().toLowerCase();
@@ -325,6 +332,11 @@ async function sign(reg){
 $('in').onclick=()=>sign(false);$('reg').onclick=()=>sign(true);$('out').onclick=()=>auth.signOut().then(()=>location.reload());
 const close=()=>{subs.forEach(f=>f());subs=[];bills=[];isAdmin=false;document.body.className='locked'};
 function open(){
+ if(!greeted){greeted=true;const h=new Date().getHours();
+  $('gh').textContent=h>=5&&h<12?'Good morning!':h>=12&&h<17?'Good afternoon!':'Good evening!';
+  $('gn').textContent='Welcome, '+auth.currentUser.email.split('@')[0];
+  $('gd').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('greet').hidden=false;}
  document.body.className=isAdmin?'admin':'';
  subs.push(db.doc('meta/tests').onSnapshot(x=>{if(x.exists){tests=JSON.parse(x.data().j);if(isAdmin&&!(x.data().x1&&x.data().b1&&x.data().c2&&x.data().p1&&x.data().a1&&x.data().h1&&x.data().s1&&x.data().u1)){if(!x.data().x1)applyXray();if(!x.data().b1)applyBio();if(!x.data().c2)applyCont();if(!x.data().p1)applyPath();if(!x.data().a1)applyAudio();if(!x.data().h1)applyHaem();if(!x.data().s1)applySero();if(!x.data().u1)applyUsg();store()}drawTests()}else if(isAdmin){applyXray();applyBio();applyCont();applyPath();applyAudio();applyHaem();applySero();applyUsg();store();drawTests()}},fail));
  subs.push(db.collection('bills').orderBy('no').onSnapshot(q=>{bills=q.docs.map(x=>({...x.data(),items:JSON.parse(x.data().items)}));drawList();report()},fail));
