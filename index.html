@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Golden Diagnostic Center</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#faf8f2"><link rel="apple-touch-icon" href="logo-192.png">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#f4faf8"><link rel="apple-touch-icon" href="logo-192.png">
 <meta name="claude:search" content="An English one-page diagnostic center billing app. Staff register patients, search and pick tests, make receipts, collect dues and track report status. Green and gold layout.">
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -80,6 +80,28 @@ body:not(.locked) nav{margin-top:6px}
 .locked #home{display:none}
 .fold{border:1px solid var(--line);border-left:5px solid #d9a520;border-radius:10px;margin-top:8px;padding:8px 10px}
 .fold summary{font-weight:700;cursor:pointer}
+:root{--bg:#f4faf8!important;--card:#fff!important;--green:#0f6e56!important}
+#menu{width:100%;max-width:520px;margin:8px auto}
+.mh{display:flex;align-items:center;gap:12px;background:#fff;border-bottom:3px solid #0f6e56;border-radius:12px;padding:14px;color:#04342c;line-height:1.35}
+.mh img{width:52px;height:52px;border-radius:50%}.mh small{display:block;color:#0f6e56}
+#menu button{border:1px solid #9fe1cb;border-radius:12px;padding:10px 14px 10px 10px;color:#04342c;box-shadow:none}
+#menu button::before{display:none}
+#menu button *{pointer-events:none}
+#menu .ic{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:#e1f5ee;color:#0f6e56}
+#menu .ic svg{width:22px;height:22px}
+.card{border-top-width:1px;border-color:#9fe1cb}
+.fold{border-color:#9fe1cb;border-left-color:#0f6e56}
+@media print{:root{--bg:#fff!important;--green:#000!important}}
+#receipt{background:#fff;color:#04342c;border-color:#9fe1cb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#receipt .rh{background:#e1f5ee;border-bottom:3px solid #0f6e56;border-radius:10px 10px 0 0;padding:10px 12px}
+#receipt .rh h2{color:#04342c}#receipt .rh h2+div{color:#0f6e56}
+#receipt h3{width:max-content;margin:10px auto;padding:3px 20px;background:#0f6e56;color:#fff;border-radius:20px;text-decoration:none;font-size:1rem}
+#receipt .pi{border:1px solid #9fe1cb;border-radius:10px;padding:8px 12px;background:#f4faf8}
+#receipt td,#receipt th{border-bottom:1px solid #d5efe6}
+#receipt .it tr:first-child th{background:#0f6e56;color:#fff;border:0}
+#receipt .tot th{background:#e1f5ee}
+#receipt .stamp{color:#0f6e56}#receipt .stamp.d{color:#b3261e}
+#receipt .rf{border-top:3px solid #0f6e56;background:#e1f5ee;border-radius:0 0 10px 10px;padding:8px;color:#04342c}
 </style>
 </head>
 <body class="locked">
@@ -87,10 +109,11 @@ body:not(.locked) nav{margin-top:6px}
 <header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:72px;height:72px;flex:none;border-radius:50%"><div class="ht"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
 <nav id="menu">
-<button data-t="bill" data-i="📝">New bill</button>
-<button data-t="list" data-i="👥">Patient list</button>
-<button data-t="tests" class="adm" data-i="🧪">Test list</button>
-<button data-t="admin" class="adm" data-i="🔐">Admin</button>
+<div class="mh"><img src="logo-192.png" alt="logo"><div><b>Golden Diagnostic Center</b><small>Diagnostic billing system</small></div></div>
+<button data-t="bill"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg></span>New bill</button>
+<button data-t="list"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6M18 14a6 6 0 0 1 3 6"/></svg></span>Patient list</button>
+<button data-t="tests" class="adm"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v15a2 2 0 0 0 4 0V3M10 12h4"/></svg></span>Test list</button>
+<button data-t="admin" class="adm"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg></span>Admin</button>
 </nav>
 <button id="home" class="noprint" hidden>← Home</button>
 <div id="receipt" hidden></div>
@@ -202,7 +225,7 @@ function drawTests(){
  $('pick').innerHTML=tests.map((t,i)=>`<label><input type="checkbox" value="${i}">${esc(t[0])} (${tk(t[1])}${tube(t)?` + ${isUsg(t)?'Bed tissue':isCont(t)?'Container':'Tube'} ${tk(tube(t))}`:''})</label>`).join('');
  const op=[...document.querySelectorAll('#tl details[open]')].map(x=>x.dataset.c),g={};
  tests.forEach((t,i)=>{(g[cat(t[0])]=g[cat(t[0])]||[]).push(`<tr><td>${esc(t[0])}</td><td><input type="number" min="0" data-price="${i}" value="${t[1]}" style="width:100px"></td><td><input type="number" min="0" data-tube="${i}" value="${tube(t)}" style="width:80px"></td><td><button data-del="${i}">Remove</button></td></tr>`)});
- $('tl').innerHTML=CATS.map(c=>c[0]).filter(c=>g[c]).map(c=>`<details data-c="${c}" ${op.includes(c)?'open':''} class="fold"><summary>📁 ${c} (${g[c].length})</summary><div class="wrap"><table><thead><tr><th>Test</th><th>Rate (৳)</th><th>Charge (৳)</th><th></th></tr></thead><tbody>${g[c].join('')}</tbody></table></div></details>`).join('');
+ $('tl').innerHTML=CATS.map(c=>c[0]).filter(c=>g[c]).map(c=>`<details data-c="${c}" ${op.includes(c)?'open':''} class="fold"><summary>${c} (${g[c].length})</summary><div class="wrap"><table><thead><tr><th>Test</th><th>Rate (৳)</th><th>Charge (৳)</th><th></th></tr></thead><tbody>${g[c].join('')}</tbody></table></div></details>`).join('');
  calc();filter();
 }
 function filter(){
@@ -220,11 +243,11 @@ function receipt(b){
  const r=$('receipt');
  r.innerHTML=`<div class="rh"><img src="logo-192.png" alt="logo"><div><h2>Golden Diagnostic Center</h2><div style="font-size:.85em">A concern of Mostafa Hakim Group</div></div></div>
 <h3>Money Receipt</h3>
-<p class="rl"><span><b>Bill no:</b> ${b.no}</span><span><b>Date:</b> ${b.date}</span></p>
+<div class="pi"><p class="rl"><span><b>Bill no:</b> ${b.no}</span><span><b>Date:</b> ${b.date}</span></p>
 <p class="rl"><span><b>Patient name:</b> ${esc(b.name)}</span><span><b>Age:</b> ${esc(b.age)}</span><span><b>Gender:</b> ${b.sex}</span></p>
 <p><b>Mobile no:</b> ${esc(b.phone)}</p>
-<p><b>Referred by:</b> ${esc(b.doc)}</p>
-<table>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}</table><div class="tb"><div class="stamp">${due(b)>0?'DUE':'PAID'}</div><table class="tot"><tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc-(b.sp||0))}</td></tr>${b.sp>0?`<tr><td>Special discount</td><td class="n">${tk(b.sp)}</td></tr>`:''}${b.items.some(i=>isTube(i)&&i[2]>0)?`<tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isTube).map(i=>i[2]||0)))}</td></tr>`:''}${contSum(b.items)>0?`<tr><td>Container charge (no discount)</td><td class="n">${tk(contSum(b.items))}</td></tr>`:''}${b.items.some(isUsg)?`<tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr>`:''}<tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table></div><div class="rf">Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
+<p><b>Referred by:</b> ${esc(b.doc)}</p></div>
+<table class="it"><tr><th>Test name</th><th class="n">Rate</th></tr>${b.items.map(i=>`<tr><td>${esc(i[0])}</td><td class="n">${tk(i[1])}</td></tr>`).join('')}</table><div class="tb"><div class="stamp ${due(b)>0?'d':''}">${due(b)>0?'DUE':'PAID'}</div><table class="tot"><tr><td>Discount${b.pc!=null?` (${b.pc}%)`:''}</td><td class="n">${tk(b.disc-(b.sp||0))}</td></tr>${b.sp>0?`<tr><td>Special discount</td><td class="n">${tk(b.sp)}</td></tr>`:''}${b.items.some(i=>isTube(i)&&i[2]>0)?`<tr><td>Tube charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isTube).map(i=>i[2]||0)))}</td></tr>`:''}${contSum(b.items)>0?`<tr><td>Container charge (no discount)</td><td class="n">${tk(contSum(b.items))}</td></tr>`:''}${b.items.some(isUsg)?`<tr><td>Bed tissue charge (no discount)</td><td class="n">${tk(sum(b.items.filter(isUsg).map(i=>i[2]||0)))}</td></tr>`:''}<tr><th>Payable</th><th class="n">${tk(net(b))}</th></tr><tr><td>Paid</td><td class="n">${tk(net(b)-due(b))}</td></tr><tr><th>Due</th><th class="n">${tk(due(b))}</th></tr></table></div><div class="rf">Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><button class="noprint" id="close">Close receipt</button> <button class="noprint" onclick="print()">Print</button>`;
  r.hidden=false;r.scrollIntoView();
  $('close').onclick=()=>r.hidden=true;
 }
