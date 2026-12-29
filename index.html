@@ -170,6 +170,7 @@ body:not(.locked) nav{margin-top:6px}
 <div class="wrap"><div id="tl"></div></div>
 </section>
 <section id="admin" hidden><h2>Daily report</h2><input id="rd" type="date"><p class="sum" id="rep"></p><h2>Staff</h2><div class="wrap"><table><tbody id="staff"></tbody></table></div></section>
+<section id="edit" hidden></section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -267,7 +268,7 @@ function drawList(){
  const td=bills.filter(b=>b.date===day());
  $('stats').innerHTML=`Bills today: <b>${td.length}</b>, Collected today: <b>${tk(sum(bills.flatMap(b=>b.pays).filter(p=>p.d===day()).map(p=>p.a)))}</b>, Total due: <b class="due">${tk(sum(bills.map(due)))}</b>`;
  const q=$('q').value.toLowerCase();
- $('rows').innerHTML=bills.filter(b=>(b.no+' '+b.name+' '+b.phone).toLowerCase().includes(q)).reverse().map(b=>`<tr><td>${b.no}<br><small>${b.date}</small></td><td>${esc(b.name)}<br><small>${esc(b.phone)}</small></td><td class="n ${due(b)?'due':''}">${tk(due(b))}</td><td><select data-st="${b.no}">${STATUS.map((s,i)=>`<option value="${i}" ${b.st==i?'selected':''}>${s}</option>`).join('')}</select></td><td><button data-view="${b.no}">Receipt</button>${isAdmin?` <button data-x="${b.no}">Delete</button>`:''} ${due(b)>0?`<button data-pay="${b.no}">Collect due</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5">No bill found.</td></tr>';
+ $('rows').innerHTML=bills.filter(b=>(b.no+' '+b.name+' '+b.phone).toLowerCase().includes(q)).reverse().map(b=>`<tr><td>${b.no}<br><small>${b.date}</small></td><td>${esc(b.name)}<br><small>${esc(b.phone)}</small></td><td class="n ${due(b)?'due':''}">${tk(due(b))}</td><td><select data-st="${b.no}">${STATUS.map((s,i)=>`<option value="${i}" ${b.st==i?'selected':''}>${s}</option>`).join('')}</select></td><td><button data-view="${b.no}">Receipt</button>${isAdmin?` <button data-ed="${b.no}">Edit</button> <button data-x="${b.no}">Delete</button>`:''} ${due(b)>0?`<button data-pay="${b.no}">Collect due</button>`:''}</td></tr>`).join('')||'<tr><td colspan="5">No bill found.</td></tr>';
 }
 function receipt(b){
  const r=$('receipt');
@@ -382,10 +383,58 @@ document.addEventListener('click',e=>{
  if(d.x){if(!d.ok){d.ok=1;e.target.textContent='Confirm delete?';return}db.doc('bills/'+d.x).delete().catch(fail)}
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
-const goHome=()=>{['bill','list','tests','admin','receipt'].forEach(x=>$(x).hidden=true);$('menu').hidden=false;$('home').hidden=true};
+const goHome=()=>{['bill','list','tests','admin','receipt','edit'].forEach(x=>$(x).hidden=true);$('menu').hidden=false;$('home').hidden=true};
 document.addEventListener('click',e=>{if(e.target.dataset.t){$('menu').hidden=true;$('home').hidden=false;history.pushState(1,'')}});
 $('home').onclick=()=>history.back();
 window.addEventListener('popstate',goHome);
+
+// admin: edit a saved bill
+let ed=null;
+const num=v=>Math.max(0,+v||0);
+function editBill(no){
+ const b=bills.find(x=>x.no==no);if(!b||!isAdmin)return;
+ ed={no:b.no,items:b.items.map(i=>[i[0],i[1],i[2]||0,i[3]||1])};
+ const f=(id,label,v,type='text')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}"></label>`;
+ $('edit').innerHTML=`<h2>Edit bill no. ${b.no}</h2><div class="g">${f('en','Patient name',b.name)}${f('ea','Age',b.age)}<label>Gender<select id="es">${[...new Set(['Male','Female','Other',b.sex])].map(x=>`<option ${x===b.sex?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${f('ep','Mobile',b.phone)}${f('er','Referred by',b.doc)}${f('ed','Date (dd/mm/yyyy)',b.date)}</div>
+<h2>Tests</h2><div class="wrap" id="erows"></div>
+<div class="g"><input id="eadd" list="enames" placeholder="Type a test name"><button id="eaddb">Add test</button></div><datalist id="enames">${tests.map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist>
+<div class="g">${f('edis','Discount (৳)',b.disc-(b.sp||0),'number')}${f('esp','Special discount (৳)',b.sp||0,'number')}${f('epaid','Paid (৳)',sum(b.pays.map(p=>p.a)),'number')}</div>
+<p class="sum" id="etot"></p><p id="emsg" role="status"></p><button class="main" id="esave">Save changes</button> <button id="ecancel">Cancel</button>`;
+ editRows();$('list').hidden=true;$('receipt').hidden=true;$('edit').hidden=false;
+}
+function editRows(){
+ $('erows').innerHTML=`<table><thead><tr><th>Test</th><th>Rate</th><th>Qty</th><th>Charge</th><th></th></tr></thead><tbody>${ed.items.map((i,n)=>`<tr><td>${esc(i[0])}</td>${[1,3,2].map(k=>`<td><input type="number" min="0" data-f="${n}.${k}" value="${i[k]}" style="width:76px"></td>`).join('')}<td><button data-er="${n}" aria-label="Remove">✕</button></td></tr>`).join('')}</tbody></table>`;
+ editTotal();
+}
+function editCalc(){
+ const gross=sum(ed.items.map(i=>amt(i))),charges=sum(ed.items.map(i=>i[2])),d=num($('edis').value),sp=num($('esp').value);
+ return {gross,d,sp,pay:gross-d-sp+charges,paid:num($('epaid').value)};
+}
+function editTotal(){const c=editCalc();$('etot').textContent=`Payable: ${tk(c.pay)}, Paid: ${tk(c.paid)}, Due: ${tk(c.pay-c.paid)}`}
+document.addEventListener('input',e=>{
+ if(!ed||$('edit').hidden)return;
+ const f=e.target.dataset.f;if(f){const [n,k]=f.split('.').map(Number);ed.items[n][k]=k===3?Math.max(1,Math.floor(num(e.target.value))):num(e.target.value)}
+ editTotal();
+});
+document.addEventListener('click',e=>{
+ const d=e.target.dataset,id=e.target.id;
+ if(d.ed)editBill(d.ed);
+ if(d.er){ed.items.splice(+d.er,1);editRows()}
+ if(id==='eaddb'){
+  const t=tests.find(x=>x[0].toLowerCase()===$('eadd').value.trim().toLowerCase());
+  if(!t){$('emsg').textContent='Choose a test name from the list.';return}
+  const row=once([...ed.items,[t[0],t[1],tube(t),1]]).pop();
+  ed.items.push(row);$('eadd').value='';$('emsg').textContent='';editRows();
+ }
+ if(id==='ecancel'){$('edit').hidden=true;$('list').hidden=false;ed=null}
+ if(id==='esave'){
+  const c=editCalc(),name=$('en').value.trim(),date=$('ed').value.trim(),old=bills.find(x=>x.no==ed.no);
+  const err=!old?'This bill no longer exists.':!name?'Enter the patient name.':!ed.items.length?'Add at least one test.':!/^\d\d\/\d\d\/\d{4}$/.test(date)?'Write the date as dd/mm/yyyy.':c.d+c.sp>c.gross?'Discount is more than the test price.':c.paid>c.pay?'Paid is more than payable.':'';
+  $('emsg').textContent=err;if(err)return;
+  const diff=c.paid-sum(old.pays.map(p=>p.a)),pays=diff?[...old.pays,{d:day(),a:diff}]:old.pays;
+  db.doc('bills/'+ed.no).update({name,date,age:$('ea').value.trim(),sex:$('es').value,phone:$('ep').value.trim(),doc:$('er').value.trim(),items:JSON.stringify(ed.items),disc:c.d+c.sp,sp:c.sp,pays,edited:{d:day(),by:auth.currentUser.uid}}).then(()=>{$('edit').hidden=true;$('list').hidden=false;ed=null}).catch(fail);
+ }
+});
 </script>
 </body>
 </html>
