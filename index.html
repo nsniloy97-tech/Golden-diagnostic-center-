@@ -107,11 +107,13 @@ body:not(.locked) nav{margin-top:6px}
 #greet img{width:120px;height:120px;border-radius:50%;border:3px solid #0f6e56;background:#fff}
 #greet h2{font-size:1.8rem;color:#0f6e56;margin:16px 0 0}#greet h3{margin:20px 0 0}#greet small{display:block;color:#0f6e56}
 #greet button{width:100%;padding:12px;border-radius:24px;background:#0f6e56;color:#fff;font-weight:700;margin-bottom:14px}
+#net{background:#fff3cd;color:#5c4400;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-weight:500}
 </style>
 </head>
 <body class="locked">
 <div id="greet" class="noprint" hidden><div><img src="logo-192.png" alt="logo"><h2 id="gh"></h2><p id="gn"></p><h3>Golden Diagnostic Center</h3><small>A concern of Mostafa Hakim Group</small><p><i>Your health, our priority</i></p><button id="go">Get started</button><small id="gd"></small></div></div>
 <main>
+<div id="net" class="noprint" role="status" hidden></div>
 <header><img src="logo-192.png" alt="Golden Diagnostic Center logo" style="width:72px;height:72px;flex:none;border-radius:50%"><div class="ht"><h1>Golden Diagnostic Center</h1><div>Uttar Kattali, Alhaj Mostafa Hakim College Road, Akbar Shah, Chattogram<br>Mobile: 01818-23 53 00, 01818-23 56 00</div><div id="today"></div></div><button id="out">Log out</button></header>
 <div id="auth" class="card"><h2>Log in</h2><input id="uid" placeholder="ID (e.g. rahim)" autocomplete="username" autocapitalize="none"><input id="pw" type="password" placeholder="Password (6+ characters)"><button class="main" id="in">Log in</button><button id="reg">Create new ID</button><div id="amsg" role="status"></div></div>
 <nav id="menu">
@@ -133,7 +135,8 @@ body:not(.locked) nav{margin-top:6px}
 <label>Age<input id="age" placeholder="e.g. 35"></label>
 <label>Sex<select id="sex"><option>Male</option><option>Female</option><option>Other</option></select></label>
 <label>Mobile<input id="phone" inputmode="tel" placeholder="01XXXXXXXXX"></label>
-<label>Referred by<input id="doc" placeholder="Doctor’s name"></label>
+<label>Referred by (1st RF)<input id="doc" placeholder="Doctor’s name"></label>
+<label>2nd RF<input id="rf2" list="rfnames" placeholder="2nd RF name"></label><datalist id="rfnames"></datalist>
 </div></div>
 <div class="card"><h2>Test</h2>
 <input id="ts" placeholder="Type a test name to search" aria-label="Search test" autocomplete="off">
@@ -169,7 +172,7 @@ body:not(.locked) nav{margin-top:6px}
 <button class="main" id="imp">Add pasted tests</button> <span id="impmsg" role="status"></span></details>
 <div class="wrap"><div id="tl"></div></div>
 </section>
-<section id="admin" hidden><h2>Daily report</h2><input id="rd" type="date"><p class="sum" id="rep"></p><h2>Staff</h2><div class="wrap"><table><tbody id="staff"></tbody></table></div></section>
+<section id="admin" hidden><h2>Daily report</h2><input id="rd" type="date"><p class="sum" id="rep"></p><h2>2nd RF report</h2><div class="g"><label>From<input id="rff" type="date"></label><label>To<input id="rft" type="date"></label></div><div class="wrap" id="rfrep"></div><h2>Staff</h2><div class="wrap"><table><tbody id="staff"></tbody></table></div></section>
 <section id="edit" hidden></section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -287,11 +290,12 @@ $('save').onclick=async()=>{
  const err=!$('name').value.trim()?'Enter the patient’s name.':!items.length?'Select at least one test.':sp<0||sp>t-d?'Special discount is more than the test price.':pc<0||pc>40||p<0||p>t-d-sp+sum(items.map(tube))?'Check the discount or paid amount.':'';
  $('msg').textContent=err;if(err)return;
  const b={date:day(),items:items.map(i=>[i[0],i[1],tube(i),i[3]||1]),disc:d+sp,sp,pc,pays:[{d:day(),a:p}],st:0,by:firebase.auth().currentUser.uid};
- ['name','age','sex','phone','doc'].forEach(k=>b[k]=$(k).value.trim());
- $('save').disabled=true;
- try{await db.runTransaction(async t=>{const c=db.doc('meta/counter'),x=await t.get(c);b.no=x.exists?x.data().n+1:1001;t.set(c,{n:b.no});t.set(db.doc('bills/'+b.no),{...b,items:JSON.stringify(b.items)})})}
- catch(e){return fail(e)}finally{$('save').disabled=false}
- ['name','age','phone','doc','ts'].forEach(k=>$(k).value='');$('disc').value=$('paid').value=$('spd').value=0;
+ ['name','age','sex','phone','doc','rf2'].forEach(k=>b[k]=$(k).value.trim());
+ const now=new Date(),p2=n=>String(n).padStart(2,'0');
+ b.ts=now.getTime();
+ b.no=String(now.getFullYear()).slice(2)+p2(now.getMonth()+1)+p2(now.getDate())+'-'+p2(now.getHours())+p2(now.getMinutes())+p2(now.getSeconds())+'-'+firebase.auth().currentUser.email.split('@')[0];
+ db.doc('bills/'+b.no).set({...b,items:JSON.stringify(b.items)}).catch(fail);
+ ['name','age','phone','doc','rf2','ts'].forEach(k=>$(k).value='');$('disc').value=$('paid').value=$('spd').value=0;
  drawTests();receipt(b);
 };
 $('add').onclick=()=>{const n=$('tn').value.trim(),p=+$('tp').value;if(!n||p<=0)return;tests.push([n,p,$('tu').value===''?tubeFor(n):Math.max(0,+$('tu').value||0)]);$('tn').value=$('tp').value='';store();drawTests()};
@@ -314,7 +318,8 @@ document.addEventListener('click',e=>{
  if(d.view)receipt(bills.find(b=>b.no==d.view));
  if(d.pay){
   if(!d.ok){d.ok=1;e.target.textContent='Full due received?';return}
-  const b=bills.find(b=>b.no==d.pay),r=db.doc('bills/'+b.no);db.runTransaction(async t=>{const x=(await t.get(r)).data(),n={...x,items:JSON.parse(x.items)},a=due(n);if(a>0)t.update(r,{pays:[...x.pays,{d:day(),a}]});n.pays=[...x.pays,{d:day(),a}];return n}).then(receipt).catch(fail);
+  const b=bills.find(b=>b.no==d.pay),a=due(b);
+  if(a>0){const p={d:day(),a,t:Date.now()};db.doc('bills/'+b.no).update({pays:firebase.firestore.FieldValue.arrayUnion(p)}).catch(fail);receipt({...b,pays:[...b.pays,p]})}
  }
 });
 document.addEventListener('change',e=>{
@@ -340,6 +345,7 @@ function applyUsg(){const m=new Map(tests.filter(t=>!/^usg/i.test(t[0])).concat(
 function applyXray(){const m=new Map(tests.filter(t=>!/^x-?ray/i.test(t[0])).concat(XR).map(t=>[t[0].toLowerCase(),t]));tests=[...m.values()]}
 firebase.initializeApp({apiKey:"AIzaSyA4cln3C6Hj9l-5GI2VBIYQ1d101UDtc78",authDomain:"golden-diagnostic-center.firebaseapp.com",projectId:"golden-diagnostic-center",appId:"1:1084612724218:web:b9f124c9c72a65f2f25043"});
 const auth=firebase.auth();db=firebase.firestore();
+db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 let me=null,subs=[],key='',greeted=false;
 $('go').onclick=()=>$('greet').hidden=true;
 const say=t=>$('amsg').textContent=t;
@@ -350,7 +356,10 @@ async function sign(reg){
  try{await auth[reg?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](id+'@gdc-staff.com',$('pw').value);say('')}
  catch(e){say(e.code==='auth/email-already-in-use'?'This ID is taken.':e.code==='auth/weak-password'?'Password needs 6+ characters.':e.code==='auth/network-request-failed'?'No internet.':'Wrong ID or password, or login is not set up.')}
 }
-$('in').onclick=()=>sign(false);$('reg').onclick=()=>sign(true);$('out').onclick=()=>auth.signOut().then(()=>location.reload());
+$('in').onclick=()=>sign(false);$('reg').onclick=()=>sign(true);$('out').onclick=()=>{if(!navigator.onLine||pending)return alert('Connect to the internet and wait for sync before logging out.');auth.signOut().then(()=>location.reload())};
+let pending=0;
+function net_(){const off=navigator.onLine===false;$('net').hidden=!off&&!pending;$('net').textContent=(off?'Offline. Bills are saved on this phone. ':'')+(pending?pending+' bill(s) waiting to sync.':'')}
+window.addEventListener('online',net_);window.addEventListener('offline',net_);
 const close=()=>{subs.forEach(f=>f());subs=[];bills=[];isAdmin=false;document.body.className='locked'};
 function open(){
  if(!greeted){greeted=true;const h=new Date().getHours();
@@ -359,8 +368,14 @@ function open(){
   $('gd').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('greet').hidden=false;}
  document.body.className=isAdmin?'admin':'';
- subs.push(db.doc('meta/tests').onSnapshot(x=>{if(x.exists){tests=JSON.parse(x.data().j);if(isAdmin&&!(x.data().x1&&x.data().b1&&x.data().c2&&x.data().p1&&x.data().a1&&x.data().h1&&x.data().s1&&x.data().u1)){if(!x.data().x1)applyXray();if(!x.data().b1)applyBio();if(!x.data().c2)applyCont();if(!x.data().p1)applyPath();if(!x.data().a1)applyAudio();if(!x.data().h1)applyHaem();if(!x.data().s1)applySero();if(!x.data().u1)applyUsg();store()}drawTests()}else if(isAdmin){applyXray();applyBio();applyCont();applyPath();applyAudio();applyHaem();applySero();applyUsg();store();drawTests()}},fail));
- subs.push(db.collection('bills').orderBy('no').onSnapshot(q=>{bills=q.docs.map(x=>({...x.data(),items:JSON.parse(x.data().items)}));drawList();report()},fail));
+ let lastJ='';
+ subs.push(db.doc('meta/tests').onSnapshot({includeMetadataChanges:true},x=>{
+ const cached=!!(x.metadata&&x.metadata.fromCache),j=x.exists?x.data().j:'';
+ if(cached&&!x.exists)return;
+ const stale=x.exists&&!(x.data().x1&&x.data().b1&&x.data().c2&&x.data().p1&&x.data().a1&&x.data().h1&&x.data().s1&&x.data().u1);
+ if(j===lastJ&&x.exists&&(cached||!stale||!isAdmin))return;lastJ=j;
+ if(cached&&x.exists){tests=JSON.parse(j);drawTests();return}if(x.exists){tests=JSON.parse(x.data().j);if(isAdmin&&!(x.data().x1&&x.data().b1&&x.data().c2&&x.data().p1&&x.data().a1&&x.data().h1&&x.data().s1&&x.data().u1)){if(!x.data().x1)applyXray();if(!x.data().b1)applyBio();if(!x.data().c2)applyCont();if(!x.data().p1)applyPath();if(!x.data().a1)applyAudio();if(!x.data().h1)applyHaem();if(!x.data().s1)applySero();if(!x.data().u1)applyUsg();store()}drawTests()}else if(isAdmin){applyXray();applyBio();applyCont();applyPath();applyAudio();applyHaem();applySero();applyUsg();store();drawTests()}},fail));
+ subs.push(db.collection('bills').onSnapshot({includeMetadataChanges:true},q=>{bills=q.docs.map(x=>({...x.data(),items:JSON.parse(x.data().items)})).sort((a,b)=>(a.ts||0)-(b.ts||0)||(a.no>b.no?1:-1));pending=q.docs.filter(x=>x.metadata&&x.metadata.hasPendingWrites).length;net_();drawList();report()},fail));
  if(isAdmin)subs.push(db.collection('users').onSnapshot(q=>{$('staff').innerHTML=q.docs.map(x=>{const u=x.data();return `<tr><td>${esc(u.id)}</td><td>${u.role==='admin'?'Admin':u.approved?'Approved':'Waiting'}</td><td>${u.role==='admin'?'':`<button data-u="${x.id}" data-v="${u.approved?'':1}">${u.approved?'Block':'Approve'}</button>`}</td></tr>`}).join('')},fail));
 }
 auth.onAuthStateChanged(u=>{
@@ -372,11 +387,22 @@ auth.onAuthStateChanged(u=>{
   if(d.approved===true){isAdmin=d.role==='admin';say('');open()}else say('Waiting for admin approval.');
  },e=>say(e.message));
 });
+// 2nd RF share: the part of the 40% maximum discount that the patient did not get
+const rfShare=b=>Math.max(0,Math.floor(sum(b.items.filter(i=>!noDisc(i[0])).map(amt))*40/100)-b.disc);
+function rfReport(){
+ $('rfnames').innerHTML=[...new Set(bills.map(b=>b.rf2).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('');
+ const key=d=>d.split('/').reverse().join('-'),from=$('rff').value,to=$('rft').value,g={};
+ bills.filter(b=>b.rf2&&(!from||key(b.date)>=from)&&(!to||key(b.date)<=to)).forEach(b=>{const k=b.rf2.trim().toLowerCase(),r=g[k]=g[k]||{name:b.rf2,n:0,amt:0,due:0};r.n++;r.amt+=rfShare(b);r.due+=due(b)});
+ const l=Object.values(g);
+ $('rfrep').innerHTML=l.length?`<table><thead><tr><th>2nd RF</th><th class="n">Bills</th><th class="n">RF amount</th><th class="n">Patient due</th></tr></thead><tbody>${l.map(r=>`<tr><td>${esc(r.name)}</td><td class="n">${r.n}</td><td class="n">${tk(r.amt)}</td><td class="n">${tk(r.due)}</td></tr>`).join('')}<tr><th>Total</th><th></th><th class="n">${tk(sum(l.map(r=>r.amt)))}</th><th></th></tr></tbody></table>`:'<p>No 2nd RF bills in these dates.</p>';
+}
 function report(){
+ rfReport();
  const d=$('rd').value.split('-').reverse().join('/'),l=bills.filter(b=>b.date===d);
  $('rep').textContent=`Bills: ${l.length}, Billed: ${tk(sum(l.map(net)))}, Discount: ${tk(sum(l.map(b=>b.disc)))}, Collected: ${tk(sum(bills.flatMap(b=>b.pays).filter(p=>p.d===d).map(p=>p.a)))}`;
 }
-$('rd').value=new Date().toLocaleDateString('en-CA');$('rd').onchange=report;
+$('rd').value=new Date().toLocaleDateString('en-CA');$('rd').onchange=report;$('rff').onchange=$('rft').onchange=rfReport;
+$('rff').value=$('rd').value.slice(0,8)+'01';$('rft').value=$('rd').value;
 document.addEventListener('click',e=>{
  const d=e.target.dataset;
  if(d.u)db.doc('users/'+d.u).update({approved:!!d.v}).catch(fail);
@@ -395,7 +421,7 @@ function editBill(no){
  const b=bills.find(x=>x.no==no);if(!b||!isAdmin)return;
  ed={no:b.no,items:b.items.map(i=>[i[0],i[1],i[2]||0,i[3]||1])};
  const f=(id,label,v,type='text')=>`<label>${label}<input id="${id}" type="${type}" value="${esc(v)}"></label>`;
- $('edit').innerHTML=`<h2>Edit bill no. ${b.no}</h2><div class="g">${f('en','Patient name',b.name)}${f('ea','Age',b.age)}<label>Gender<select id="es">${[...new Set(['Male','Female','Other',b.sex])].map(x=>`<option ${x===b.sex?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${f('ep','Mobile',b.phone)}${f('er','Referred by',b.doc)}${f('ed','Date (dd/mm/yyyy)',b.date)}</div>
+ $('edit').innerHTML=`<h2>Edit bill no. ${b.no}</h2><div class="g">${f('en','Patient name',b.name)}${f('ea','Age',b.age)}<label>Gender<select id="es">${[...new Set(['Male','Female','Other',b.sex])].map(x=>`<option ${x===b.sex?'selected':''}>${esc(x)}</option>`).join('')}</select></label>${f('ep','Mobile',b.phone)}${f('er','Referred by',b.doc)}${f('ed','Date (dd/mm/yyyy)',b.date)}${f('erf','2nd RF',b.rf2||'')}</div>
 <h2>Tests</h2><div class="wrap" id="erows"></div>
 <div class="g"><input id="eadd" list="enames" placeholder="Type a test name"><button id="eaddb">Add test</button></div><datalist id="enames">${tests.map(t=>`<option value="${esc(t[0])}">`).join('')}</datalist>
 <div class="g">${f('edis','Discount (৳)',b.disc-(b.sp||0),'number')}${f('esp','Special discount (৳)',b.sp||0,'number')}${f('epaid','Paid (৳)',sum(b.pays.map(p=>p.a)),'number')}</div>
@@ -432,7 +458,8 @@ document.addEventListener('click',e=>{
   const err=!old?'This bill no longer exists.':!name?'Enter the patient name.':!ed.items.length?'Add at least one test.':!/^\d\d\/\d\d\/\d{4}$/.test(date)?'Write the date as dd/mm/yyyy.':c.d+c.sp>c.gross?'Discount is more than the test price.':c.paid>c.pay?'Paid is more than payable.':'';
   $('emsg').textContent=err;if(err)return;
   const diff=c.paid-sum(old.pays.map(p=>p.a)),pays=diff?[...old.pays,{d:day(),a:diff}]:old.pays;
-  db.doc('bills/'+ed.no).update({name,date,age:$('ea').value.trim(),sex:$('es').value,phone:$('ep').value.trim(),doc:$('er').value.trim(),items:JSON.stringify(ed.items),disc:c.d+c.sp,sp:c.sp,pays,edited:{d:day(),by:auth.currentUser.uid}}).then(()=>{$('edit').hidden=true;$('list').hidden=false;ed=null}).catch(fail);
+  db.doc('bills/'+ed.no).update({name,date,age:$('ea').value.trim(),sex:$('es').value,phone:$('ep').value.trim(),rf2:$('erf').value.trim(),doc:$('er').value.trim(),items:JSON.stringify(ed.items),disc:c.d+c.sp,sp:c.sp,pays,edited:{d:day(),by:auth.currentUser.uid}}).catch(fail);
+  $('edit').hidden=true;$('list').hidden=false;ed=null;
  }
 });
 </script>
